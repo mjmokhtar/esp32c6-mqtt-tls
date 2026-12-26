@@ -111,6 +111,20 @@ Kalau file ini diubah, hapus `sdkconfig` dan `build/` lalu build ulang.
 
 Dashboard harus menunjukkan broker **Terhubung**.
 
+## File yang di-upload
+Tiga file di menu **Sertifikat**, diambil dari `clients/esp32-01` di server:
+
+![Tiga file yang di-upload](docs/images/09-file-sertifikat.png)
+
+| File | Upload di kartu |
+|---|---|
+| `root.pem` | Root CA |
+| `certificate.pem.crt` | Sertifikat Device |
+| `private.pem.key` | Private Key (rahasia, jangan dibagikan atau di-commit) |
+
+Windows menyembunyikan ekstensi `.crt`, jadi `certificate.pem.crt` tampil sebagai
+`certificate.pem` dengan ikon sertifikat.
+
 ## Troubleshooting
 
 | Gejala | Penyebab dan solusi |
