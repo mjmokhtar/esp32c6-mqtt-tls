@@ -44,6 +44,32 @@ OTA, ganti password web, restart.
 
 ![Update](docs/images/06-update.png)
 
+## Hasil tes pub dan sub
+
+### Sisi ESP32 (web)
+Kiri: pesan yang di-publish ESP32 ke `esp32-01/data`. Kanan: pesan dari server yang
+diterima di `esp32-01/commands`.
+
+![Pub dan sub di ESP32](docs/images/08-esp32-pubsub.png)
+
+### Sisi server
+Di server, memakai sertifikat `server-app` (setup lengkap di `docs/SERVER.md`):
+
+    cd /root/mqtt-ca/clients/server-app
+    TLS="-h mqtt.example.com -p 8883 --cafile root.pem --cert certificate.pem.crt --key private.pem.key"
+
+**ESP32 ke server** (subscribe, lalu klik Kirim di web):
+
+    mosquitto_sub $TLS -t 'esp32-01/#' -v
+    esp32-01/data {"status":"ok"}
+    esp32-01/data {"status":"woiiii"}
+
+**Server ke ESP32** (tekan Ctrl+C dulu, pesan muncul di Pesan Masuk):
+
+    mosquitto_pub $TLS -t esp32-01/commands -m '{"CMD":"halo"}'
+
+![Pub dan sub di server](docs/images/07-server-pubsub.png)
+
 ## Kebutuhan
 - ESP32-C6, flash 4 MB
 - ESP-IDF 5.4.1
