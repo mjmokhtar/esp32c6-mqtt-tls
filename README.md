@@ -1,5 +1,7 @@
 # esp32-mqtt-tls
 
+**Bahasa Indonesia** | [English](README.en.md)
+
 Firmware ESP32-C6 sebagai client MQTT TLS. WiFi, broker, topik, dan sertifikat diatur
 seluruhnya lewat web, tanpa mengubah kode.
 
