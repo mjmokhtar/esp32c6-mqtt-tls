@@ -93,8 +93,9 @@ Kalau file ini diubah, hapus `sdkconfig` dan `build/` lalu build ulang.
 
 ## Pertama kali dipakai
 1. Sambungkan HP atau laptop ke WiFi `ESP32-MQTT-TLS` (password `esp32setup`).
-2. Buka `http://192.168.4.1`, login `admin` / `admin1234`.
-3. Menu **Update**: ganti password web.
+2. Buka `http://192.168.4.1`. Browser memunculkan kotak login: username `admin`,
+   password `admin1234`.
+3. Menu **Update**, kartu **Password Web**: isi password baru, klik **Ganti Password**.
 4. Menu **WiFi**: Scan, pilih jaringan, **Hubungkan** (hanya 2,4 GHz).
 5. Menu **Sertifikat**: upload `root.pem`, `certificate.pem.crt`, `private.pem.key`.
 6. Menu **MQTT**: isi tabel di bawah, lalu **Simpan Setting**.
@@ -110,6 +111,36 @@ Kalau file ini diubah, hapus `sdkconfig` dan `build/` lalu build ulang.
 | Aktifkan MQTT | dicentang |
 
 Dashboard harus menunjukkan broker **Terhubung**.
+
+## Username dan password
+
+| Login | Bawaan | Diganti di |
+|---|---|---|
+| Web | `admin` / `admin1234` | Menu **Update**, kartu **Password Web** (hanya password) |
+| WiFi AP `ESP32-MQTT-TLS` | `esp32setup` | Kode: `components/wifi_app/wifi_app.h`, lalu build ulang |
+| Broker MQTT (opsional) | kosong | Menu **MQTT**, kolom Username dan Password |
+
+![Ganti password web](docs/images/06-update.png)
+
+- Password web baru 8 sampai 63 karakter. Sesudah diganti, browser meminta login lagi.
+- Dengan Mutual TLS, username dan password MQTT dibiarkan kosong.
+- Lupa password web: `idf.py -p PORT erase-flash flash` (semua setting ikut terhapus).
+
+### Mengubah login bawaan di kode
+Username, di `components/http_server/web_auth.c` baris 12:
+
+    #define WEB_USER "admin"
+
+Password bawaan, di `components/app_nvs/app_nvs.h` baris 13:
+
+    #define APP_WEB_PASS_DEFAULT "admin1234"   /* ganti sebelum dipakai di lapangan */
+
+Ubah nilai di dalam tanda kutip, lalu `idf.py -p PORT flash`.
+
+- Username langsung berubah sesudah flash.
+- Password bawaan hanya berlaku kalau password belum pernah diganti lewat web. Kalau sudah,
+  yang dipakai tetap password yang tersimpan di perangkat. Untuk kembali ke bawaan:
+  `idf.py -p PORT erase-flash flash` (WiFi, sertifikat, dan setting MQTT ikut terhapus).
 
 ## File yang di-upload
 Tiga file di menu **Sertifikat**, diambil dari `clients/esp32-01` di server:
@@ -129,7 +160,6 @@ Windows menyembunyikan ekstensi `.crt`, jadi `certificate.pem.crt` tampil sebaga
 
 | Gejala | Penyebab dan solusi |
 |---|---|
-| `Failed to resolve component 'badge_pages'` | Masih ada file lama di `components/http_server`. Ganti seluruh folder. |
 | `app partition is too small`, `Part 'factory'` | `partitions.csv` tidak terpakai. Cek `sdkconfig.defaults`, hapus `sdkconfig` dan `build/`. |
 | `does not fit in configured flash size 2MB` | Set Flash size ke 4 MB (`idf.py menuconfig`, Serial flasher config). |
 | Perubahan web tidak terlihat atau tombol tidak berfungsi | File web tertanam di firmware: build dan flash ulang, lalu hard refresh (Ctrl+F5). |
