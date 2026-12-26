@@ -1,0 +1,132 @@
+# esp32-mqtt-tls
+
+Firmware ESP32-C6 sebagai client MQTT TLS. WiFi, broker, topik, dan sertifikat diatur
+seluruhnya lewat web, tanpa mengubah kode.
+
+## Fitur
+- WiFi AP + STA: scan, konek, lupakan
+- Upload Root CA, sertifikat device, dan private key (PEM) lewat web
+- MQTT TLS: mutual TLS, atau CA + username/password
+- Maksimal 8 topik subscribe dan 8 topik publish (QoS 1)
+- Tes publish dan 10 pesan masuk terakhir
+- Status perangkat, update firmware (OTA), restart, ganti password web
+- Tombol reset WiFi
+
+## Tampilan web
+
+### Dashboard
+Ringkasan WiFi, broker, sertifikat, dan info perangkat. Kalau semua beres: 5 dari 5.
+
+![Dashboard](docs/images/01-dashboard.png)
+
+### WiFi
+Scan, hubungkan, dan lihat koneksi saat ini.
+
+![WiFi](docs/images/02-wifi.png)
+
+### MQTT: setting broker dan topik
+Host, port, client ID, mode TLS, topik subscribe dan publish.
+
+![MQTT: setting broker dan topik](docs/images/03-mqtt-setting.png)
+
+### MQTT: tes publish dan pesan masuk
+Kirim pesan uji dan lihat pesan dari topik yang di-subscribe.
+
+![MQTT: tes publish dan pesan masuk](docs/images/04-mqtt-tes.png)
+
+### Sertifikat
+Upload atau hapus tiga file PEM.
+
+![Sertifikat](docs/images/05-sertifikat.png)
+
+### Update
+OTA, ganti password web, restart.
+
+![Update](docs/images/06-update.png)
+
+## Kebutuhan
+- ESP32-C6, flash 4 MB
+- ESP-IDF 5.4.1
+- Broker MQTT TLS (lihat `docs/SERVER.md`)
+- Opsional: push button di GPIO2 ke GND
+
+## Build dan flash
+    idf.py set-target esp32c6
+    idf.py build
+    idf.py -p PORT flash monitor
+
+`sdkconfig.defaults` wajib ada di root proyek. Isinya:
+
+    CONFIG_IDF_TARGET="esp32c6"
+    CONFIG_ESPTOOLPY_FLASHSIZE_4MB=y
+    CONFIG_PARTITION_TABLE_CUSTOM=y
+    CONFIG_PARTITION_TABLE_CUSTOM_FILENAME="partitions.csv"
+    CONFIG_HTTPD_MAX_REQ_HDR_LEN=1024
+
+Kalau file ini diubah, hapus `sdkconfig` dan `build/` lalu build ulang.
+
+## Pertama kali dipakai
+1. Sambungkan HP atau laptop ke WiFi `ESP32-MQTT-TLS` (password `esp32setup`).
+2. Buka `http://192.168.4.1`, login `admin` / `admin1234`.
+3. Menu **Update**: ganti password web.
+4. Menu **WiFi**: Scan, pilih jaringan, **Hubungkan** (hanya 2,4 GHz).
+5. Menu **Sertifikat**: upload `root.pem`, `certificate.pem.crt`, `private.pem.key`.
+6. Menu **MQTT**: isi tabel di bawah, lalu **Simpan Setting**.
+
+| Field | Contoh |
+|---|---|
+| Host | `mqtt.example.com` |
+| Port | `8883` |
+| Client ID | `esp32-01` (samakan dengan CN sertifikat) |
+| Mode TLS | Mutual TLS |
+| Subscribe | `esp32-01/commands` |
+| Publish | `esp32-01/data` |
+| Aktifkan MQTT | dicentang |
+
+Dashboard harus menunjukkan broker **Terhubung**.
+
+## Troubleshooting
+
+| Gejala | Penyebab dan solusi |
+|---|---|
+| `Failed to resolve component 'badge_pages'` | Masih ada file lama di `components/http_server`. Ganti seluruh folder. |
+| `app partition is too small`, `Part 'factory'` | `partitions.csv` tidak terpakai. Cek `sdkconfig.defaults`, hapus `sdkconfig` dan `build/`. |
+| `does not fit in configured flash size 2MB` | Set Flash size ke 4 MB (`idf.py menuconfig`, Serial flasher config). |
+| Perubahan web tidak terlihat atau tombol tidak berfungsi | File web tertanam di firmware: build dan flash ulang, lalu hard refresh (Ctrl+F5). |
+| WiFi gagal konek | Cek monitor: `Terputus, reason N`. 15/204 password, 201 SSID tidak ketemu, 210/211 jenis keamanan. |
+| `Gagal publish: MQTT belum terhubung` | Broker belum tersambung. Lihat **Status MQTT** di Dashboard. |
+
+| Status MQTT | Yang dicek |
+|---|---|
+| Dimatikan | Centang Aktifkan MQTT, Simpan |
+| Host belum diisi | Menu MQTT |
+| Sertifikat belum lengkap | Menu Sertifikat harus 3 / 3 |
+| Ditolak broker | Username, password, ACL |
+| Gagal konek | Host, port, firewall, sertifikat; monitor mencetak `tls=... stack=... sock=...` |
+| Terputus, mencoba lagi | Koneksi putus, tersambung ulang otomatis |
+
+## Reset
+- **WiFi:** tahan push button GPIO2 ke GND selama 3 detik. Hanya WiFi yang dihapus.
+- **Semua setting** (termasuk password web dan sertifikat): `idf.py -p PORT erase-flash flash`
+
+## Struktur
+    main/                    urutan start
+    components/app_nvs/      setting di NVS (WiFi, MQTT, password web)
+    components/wifi_app/     AP + STA, scan, reconnect
+    components/wifi_reset_btn/  tombol reset WiFi
+    components/cert_store/   simpan dan validasi PEM
+    components/mqtt_app/     client MQTT TLS
+    components/http_server/  server web dan API
+    web/                     halaman, CSS, JS (tertanam ke firmware)
+    docs/                    PRD dan panduan server
+
+## Status pengujian (26 Desember 2026)
+- **Sudah jalan di board ESP32-C6:** build, login web, konek WiFi, upload sertifikat,
+  mutual TLS ke Mosquitto, publish dan subscribe dua arah.
+- **Belum diuji:** OTA, tombol reset, mode CA + username/password.
+
+## Keamanan
+- Web memakai HTTP. Upload private key lewat AP `ESP32-MQTT-TLS`, bukan jaringan bersama.
+- NVS tidak dienkripsi: yang memegang board bisa membaca private key dari flash.
+- Ganti password AP di `components/wifi_app/wifi_app.h` sebelum dipakai di lapangan.
+- Jangan commit file `.pem`, `.key`, `.crt` (sudah ada di `.gitignore`).

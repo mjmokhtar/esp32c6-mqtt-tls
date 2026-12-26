@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>WiFi · ESP32 MQTT TLS</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body data-page="wifi">
+<div class="wrap">
+<div id="top" class="wrap"></div>
+<div class="grid">
+  <div class="card"><h2>Cari Jaringan</h2><div class="btns"><button id="scan">Scan</button></div><div class="list" id="list"></div></div>
+  <form class="card" id="form"><h2>Hubungkan</h2>
+    <label for="ssid">SSID</label><input id="ssid" maxlength="31" required>
+    <label for="pass">Password (kosongkan untuk jaringan terbuka)</label><input id="pass" type="password" minlength="8" maxlength="63">
+    <div class="btns"><button>Hubungkan</button></div>
+  </form>
+  <div class="card"><h2>Koneksi Saat Ini</h2>
+    <div class="row"><span>SSID</span><span id="c-ssid">-</span></div>
+    <div class="row"><span>IP</span><span id="c-ip">-</span></div>
+    <div class="row"><span>Gateway</span><span id="c-gw">-</span></div>
+    <div class="btns"><button class="danger" id="off">Putuskan</button></div>
+  </div>
+</div>
+</div>
+<div id="msg" role="status"></div>
+<script src="app.js"></script>
+<script>
+async function info() {
+  const d = await api('/wifiConnectInfo.json').catch(() => ({}));
+  $('c-ssid').textContent = d.ap || '-';
+  $('c-ip').textContent = d.ip || '-';
+  $('c-gw').textContent = d.gw || '-';
+}
+function poll(url, done, fail) {       // tunggu scan / koneksi selesai, maksimal 20 detik
+  let n = 0;
+  const t = setInterval(async () => {
+    const d = await api(url).catch(() => null);
+    if (d && done(d)) clearInterval(t);
+    else if (++n >= 20) { clearInterval(t); fail(); }
+  }, 1000);
+}
+$('scan').onclick = async () => {
+  $('scan').disabled = true; $('list').replaceChildren(el('p', 'Mencari...', 'sub'));
+  try { await api('/wifiScan.json'); }
+  catch (e) { $('scan').disabled = false; return say('Scan gagal', true); }
+  poll('/wifiScanResult.json', d => {
+    if (d.status !== 'done') return false;
+    $('scan').disabled = false;
+    $('list').replaceChildren(...d.aps.sort((a, b) => b.rssi - a.rssi).map(ap => {
+      const b = el('button'); b.type = 'button';
+      b.append(el('span', ap.ssid), el('span', ap.rssi + ' dBm', 'sub'));
+      b.onclick = () => { $('ssid').value = ap.ssid; $('pass').focus(); };
+      return b;
+    }));
+    return true;
+  }, () => { $('scan').disabled = false; say('Scan timeout', true); });
+};
+$('form').onsubmit = async e => {
+  e.preventDefault();
+  try {
+    await send('/wifiConnect.json', {ssid: $('ssid').value, password: $('pass').value});
+  } catch (err) { return say('Gagal mengirim', true); }
+  say('Menghubungkan...');
+  poll('/wifiConnectStatus', d => {
+    if (d.wifi_connect_status === 3) { say('WiFi terhubung'); info(); return true; }
+    if (d.wifi_connect_status === 2) { say('Koneksi gagal', true); return true; }
+    return false;
+  }, () => say('Koneksi timeout', true));
+};
+$('off').onclick = async () => {
+  if (!confirm('Putuskan WiFi dan hapus password tersimpan?')) return;
+  try { await api('/wifiDisconnect.json', {method:'DELETE'}); say('Diputus'); setTimeout(info, 1000); }
+  catch (e) { say('Gagal', true); }
+};
+info();
+</script>
+</body>
+</html>

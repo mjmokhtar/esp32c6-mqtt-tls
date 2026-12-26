@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sertifikat · ESP32 MQTT TLS</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body data-page="cert">
+<div class="wrap">
+<div id="top" class="wrap"></div>
+<div class="grid" id="certs"></div>
+<div class="card"><p class="sub">File harus berformat PEM. Private key hanya bisa di-upload atau dihapus, tidak bisa diunduh dari perangkat.</p></div>
+</div>
+<div id="msg" role="status"></div>
+<script src="app.js"></script>
+<script>
+const FILES = [['ca','Root CA','root.pem','CERTIFICATE'],
+               ['cert','Sertifikat Device','certificate.pem.crt','CERTIFICATE'],
+               ['key','Private Key','private.pem.key','PRIVATE KEY']];
+async function load() {
+  const state = await api('/api/cert').catch(() => null);
+  if (!state) return say('Gagal membaca sertifikat', true);
+  $('certs').replaceChildren(...FILES.map(([id, title, name, mark]) => {
+    const card = el('div', undefined, 'card');
+    const status = el('p', name + (state[id] ? ' · terpasang' : ' · belum ada'), state[id] ? 'green' : 'red');
+    const pick = el('label', 'Pilih file', 'file'), input = el('input');
+    input.type = 'file'; input.accept = '.pem,.crt,.key';
+    input.onchange = async () => {
+      const f = input.files[0]; if (!f) return;
+      const text = await f.text();
+      if (f.size > 3900 || !text.includes('-----BEGIN') || !text.includes(mark))
+        return say('Bukan file ' + title + ' berformat PEM', true);
+      try { await api('/api/cert/' + id, {method:'POST', headers:{'Content-Type':'application/x-pem-file'}, body:text});
+            say(title + ' tersimpan'); load(); }
+      catch (e) { say('Upload gagal', true); }
+    };
+    pick.append(input);
+    const del = el('button', 'Hapus', 'danger');
+    del.disabled = !state[id];
+    del.onclick = async () => {
+      if (!confirm('Hapus ' + title + ' dari perangkat?')) return;
+      try { await api('/api/cert/' + id, {method:'DELETE'}); load(); }
+      catch (e) { say('Gagal menghapus', true); }
+    };
+    const btns = el('div', undefined, 'btns'); btns.append(pick, del);
+    card.append(el('h2', title), status, btns);
+    return card;
+  }));
+}
+load();
+</script>
+</body>
+</html>

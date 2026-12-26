@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MQTT · ESP32 MQTT TLS</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body data-page="mqtt">
+<div class="wrap">
+<div id="top" class="wrap"></div>
+<form id="form" class="wrap">
+  <div class="grid">
+    <div class="card"><h2>Broker</h2>
+      <label for="host">Host</label><input id="host" required maxlength="127">
+      <label for="port">Port</label><input id="port" type="number" min="1" max="65535" required>
+      <label for="client_id">Client ID</label><input id="client_id" required maxlength="63">
+      <label for="tls">Mode TLS</label>
+      <select id="tls"><option value="mutual">Mutual TLS (3 file)</option><option value="server">CA saja + username</option></select>
+      <label for="user">Username (opsional)</label><input id="user" maxlength="63" autocomplete="off">
+      <label for="password">Password (kosongkan jika tidak diubah)</label><input id="password" type="password" maxlength="63" autocomplete="new-password">
+      <label class="check"><input type="checkbox" id="enabled">Aktifkan MQTT</label>
+    </div>
+    <div class="card"><h2>Topik</h2>
+      <label>Subscribe</label><div id="sub"></div><button type="button" id="add-sub">+ Tambah</button>
+      <label>Publish</label><div id="pub"></div><button type="button" id="add-pub">+ Tambah</button>
+    </div>
+  </div>
+  <div class="btns"><button>Simpan Setting</button></div>
+</form>
+<div class="grid">
+  <form class="card" id="publish"><h2>Tes Publish</h2>
+    <label for="p-topic">Topik</label><select id="p-topic" required></select>
+    <label for="p-data">Payload</label><textarea id="p-data" maxlength="512">{"status":"ok"}</textarea>
+    <div class="btns"><button>Kirim</button></div>
+  </form>
+  <div class="card"><h2>Pesan Masuk</h2><div class="list" id="inbox"></div></div>
+</div>
+</div>
+<div id="msg" role="status"></div>
+<script src="app.js"></script>
+<script>
+function addTopic(box, value = '') {
+  if ($(box).children.length >= 8) return say('Maksimal 8 topik', true);
+  const row = el('div', undefined, 'topic'), i = el('input'), x = el('button', '×', 'danger');
+  i.value = value; i.maxLength = 127; i.setAttribute('aria-label', 'Topik');
+  x.type = 'button'; x.setAttribute('aria-label', 'Hapus topik'); x.onclick = () => row.remove();
+  row.append(i, x); $(box).append(row);
+}
+const topics = box => [...$(box).querySelectorAll('input')].map(i => i.value.trim()).filter(Boolean);
+const FIELDS = ['host','port','client_id','tls','user'];
+async function load() {
+  try {
+    const c = await api('/api/mqtt');
+    FIELDS.forEach(k => $(k).value = c[k] ?? '');
+    $('enabled').checked = c.enabled;
+    c.sub.forEach(t => addTopic('sub', t)); c.pub.forEach(t => addTopic('pub', t));
+    refreshTargets();
+  } catch (e) { say('Gagal membaca setting', true); }
+}
+function refreshTargets() {
+  $('p-topic').replaceChildren(...topics('pub').map(t => el('option', t)));
+}
+async function messages() {
+  const m = await api('/api/mqtt/messages').catch(() => []);
+  $('inbox').replaceChildren(...(m.length ? m.map(x => {
+    const d = el('div', x.payload, 'item'); d.prepend(el('small', x.topic)); return d;
+  }) : [el('p', 'Belum ada pesan.', 'sub')]));
+}
+$('add-sub').onclick = () => addTopic('sub');
+$('add-pub').onclick = () => addTopic('pub');
+$('form').onsubmit = async e => {
+  e.preventDefault();
+  const c = {enabled: $('enabled').checked, sub: topics('sub'), pub: topics('pub'), password: $('password').value};
+  FIELDS.forEach(k => c[k] = $(k).value.trim());
+  c.port = Number(c.port);
+  try { await send('/api/mqtt', c); refreshTargets(); say('Setting disimpan'); }
+  catch (err) { say('Gagal menyimpan: ' + err.message, true); }
+};
+$('publish').onsubmit = async e => {
+  e.preventDefault();
+  try { await send('/api/mqtt/publish', {topic: $('p-topic').value, payload: $('p-data').value}); say('Terkirim ke broker'); }
+  catch (err) { say('Gagal publish: ' + err.message, true); }
+};
+load(); messages(); setInterval(messages, 3000);
+</script>
+</body>
+</html>

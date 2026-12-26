@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Update · ESP32 MQTT TLS</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body data-page="update">
+<div class="wrap">
+<div id="top" class="wrap"></div>
+<div class="grid">
+  <div class="card"><div class="head"><div class="ico" data-icon="up"></div><div><h2>Update Firmware</h2><p class="sub">Upload file .bin (OTA)</p></div></div>
+    <div class="btns"><label class="file"><span id="fw-name">Pilih file .bin</span><input type="file" id="fw" accept=".bin"></label></div>
+    <label>Progres</label><div class="bar"><i id="prog"></i></div>
+    <div class="btns"><button id="go" disabled>Upload &amp; Flash</button></div>
+  </div>
+  <form class="card" id="pwform"><h2>Password Web</h2>
+    <label for="newpw">Password baru (minimal 8 karakter), user tetap admin</label>
+    <input id="newpw" type="password" minlength="8" maxlength="63" required autocomplete="new-password">
+    <div class="btns"><button>Ganti Password</button></div>
+  </form>
+  <div class="card"><h2>Perangkat</h2><p class="sub">Restart tidak menghapus setting.</p>
+    <div class="btns"><button class="danger" id="restart">Restart</button></div>
+  </div>
+</div>
+</div>
+<div id="msg" role="status"></div>
+<script src="app.js"></script>
+<script>
+$('fw').onchange = () => {
+  const f = $('fw').files[0];
+  $('fw-name').textContent = f ? f.name : 'Pilih file .bin';
+  $('go').disabled = !f;
+};
+$('go').onclick = () => {
+  if (DEMO) return say('Pratinjau: tidak ada yang di-upload');
+  const x = new XMLHttpRequest();
+  const fail = text => { say(text, true); $('go').disabled = false; };
+  $('go').disabled = true;
+  x.upload.onprogress = e => $('prog').style.width = Math.round(e.loaded / e.total * 100) + '%';
+  x.onload = () => x.status === 200 ? say('Berhasil. Perangkat restart...') : fail(x.responseText || 'Upload ditolak');
+  x.onerror = () => fail('Upload terputus');
+  x.open('POST', '/OTAupdate');
+  x.setRequestHeader('X-Requested-With', 'web');
+  x.send($('fw').files[0]);
+};
+$('pwform').onsubmit = async e => {
+  e.preventDefault();
+  try { await send('/api/system/password', {password: $('newpw').value}); say('Password diganti, silakan login ulang'); e.target.reset(); }
+  catch (err) { say('Gagal: ' + err.message, true); }
+};
+$('restart').onclick = async () => {
+  if (!confirm('Restart perangkat sekarang?')) return;
+  try { await api('/api/system/restart', {method:'POST'}); say('Restart...'); }
+  catch (e) { say('Gagal restart', true); }
+};
+</script>
+</body>
+</html>

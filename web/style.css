@@ -1,0 +1,55 @@
+:root{--bg:#e2e3e8;--text:#14161c;--muted:#5d616d;--blue:#1d47b5;--green:#1c7d3c;--red:#b3261e;--purple:#6b2fb3;
+--out:7px 7px 15px #bfc1c9,-7px -7px 15px #fff;--soft:4px 4px 9px #c3c5cd,-4px -4px 9px #fff;
+--in:inset 3px 3px 7px #c1c3cb,inset -3px -3px 7px #fff}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--text);font:15px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;padding:16px}
+.wrap{max-width:980px;margin:0 auto;display:flex;flex-direction:column;gap:20px}
+svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+header{display:flex;align-items:center;gap:14px}
+h1{font-size:24px;line-height:1.2}h2{font-size:17px}
+.sub{color:var(--muted);font-size:13px}
+.ico{width:52px;height:52px;border-radius:14px;box-shadow:var(--soft);display:grid;place-items:center;color:var(--blue);flex:none}
+.green{color:var(--green)}.red{color:var(--red)}.purple{color:var(--purple)}
+nav{display:flex;gap:10px;overflow-x:auto;padding:8px 6px 12px;margin:-8px -6px -12px}
+nav a{display:flex;align-items:center;gap:8px;padding:11px 16px;border-radius:12px;box-shadow:var(--soft);text-decoration:none;color:var(--text);font-weight:600;white-space:nowrap}
+nav a svg{width:19px;height:19px}
+nav a.active{color:var(--blue);box-shadow:var(--in)}
+.grid{display:grid;gap:20px;grid-template-columns:repeat(auto-fit,minmax(260px,1fr))}
+.card{border-radius:18px;box-shadow:var(--out);padding:20px;min-width:0}
+.head{display:flex;align-items:center;gap:14px;margin-bottom:14px}
+.stat{display:flex;align-items:center;gap:14px}
+.stat b{display:block;font-size:20px;overflow-wrap:anywhere}
+.bar{height:16px;border-radius:9px;box-shadow:var(--in);overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:var(--blue);border-radius:9px;transition:width .4s}
+.row{display:flex;justify-content:space-between;gap:14px;padding:6px 0}
+.row span:first-child{color:var(--muted)}
+.row span:last-child{text-align:right;overflow-wrap:anywhere;font-weight:600}
+label{display:block;font-size:13px;color:var(--muted);margin:12px 0 6px}
+input,select,textarea{width:100%;border:0;border-radius:11px;background:var(--bg);box-shadow:var(--in);padding:12px 14px;font:inherit;font-size:16px;color:var(--text)}
+textarea{min-height:90px;resize:vertical}
+button,.file{border:0;border-radius:11px;background:var(--bg);box-shadow:var(--soft);padding:12px 18px;font:inherit;font-weight:600;color:var(--blue);cursor:pointer;min-height:46px}
+button:active{box-shadow:var(--in)}
+button:disabled{opacity:.5;cursor:default}
+button.danger{color:var(--red)}
+:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+.btns{display:flex;flex-wrap:wrap;gap:12px;margin-top:16px}
+.btns>*{flex:1 1 130px}
+.file{display:flex;align-items:center;justify-content:center;margin:0;text-align:center;overflow-wrap:anywhere}
+.file input{position:absolute;opacity:0;width:1px;height:1px}
+.file:focus-within{outline:2px solid var(--blue);outline-offset:2px}
+.list{display:flex;flex-direction:column;gap:10px;margin-top:14px}
+.list button{display:flex;justify-content:space-between;gap:12px;text-align:left;color:var(--text);overflow-wrap:anywhere}
+.item{border-radius:11px;box-shadow:var(--in);padding:10px 14px;overflow-wrap:anywhere;font-size:14px}
+.item small{display:block;color:var(--muted)}
+.topic{display:flex;gap:10px;margin-bottom:10px}
+.topic input{flex:1;min-width:0}
+.topic button{flex:none;width:46px;padding:0}
+.check{display:flex;align-items:center;gap:10px;color:var(--text);font-size:15px}
+.check input{width:20px;height:20px;box-shadow:none}
+#msg{position:fixed;left:16px;right:16px;bottom:16px;max-width:420px;margin:auto;padding:13px 18px;border-radius:12px;background:var(--bg);box-shadow:var(--out);font-weight:600;text-align:center}
+#msg:empty{display:none}
+.demo{font-size:13px;color:var(--purple);font-weight:600}
+@media(max-width:520px){body{padding:12px}h1{font-size:21px}.card{padding:16px}
+nav{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
+nav a{flex-direction:column;gap:4px;padding:9px 2px;font-size:11px}}
+.wrap .wrap{width:100%}

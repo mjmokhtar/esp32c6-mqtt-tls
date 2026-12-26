@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dashboard · ESP32 MQTT TLS</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body data-page="index">
+<div class="wrap">
+<div id="top" class="wrap"></div>
+<div class="grid">
+  <div class="card stat"><div class="ico" data-icon="wifi"></div><div><p class="sub">WiFi</p><b id="s-wifi">-</b></div></div>
+  <div class="card stat"><div class="ico green" data-icon="mqtt"></div><div><p class="sub">Broker MQTT</p><b id="s-mqtt">-</b></div></div>
+  <div class="card stat"><div class="ico red" data-icon="cert"></div><div><p class="sub">Sertifikat</p><b id="s-cert">-</b></div></div>
+</div>
+<div class="card">
+  <div class="head"><div class="ico purple" data-icon="chip"></div><div><h2>Kesiapan Perangkat</h2><p class="sub" id="ready-text">-</p></div></div>
+  <div class="bar"><i id="ready"></i></div>
+</div>
+<div class="card">
+  <h2>Informasi Perangkat</h2>
+  <div class="row"><span>Status MQTT</span><span id="i-mqtt">-</span></div>
+  <div class="row"><span>Device ID</span><span id="i-dev">-</span></div>
+  <div class="row"><span>Alamat IP</span><span id="i-ip">-</span></div>
+  <div class="row"><span>Sinyal</span><span id="i-rssi">-</span></div>
+  <div class="row"><span>Uptime</span><span id="i-up">-</span></div>
+  <div class="row"><span>RAM bebas</span><span id="i-heap">-</span></div>
+  <div class="row"><span>Firmware</span><span id="i-fw">-</span></div>
+</div>
+</div>
+<div id="msg" role="status"></div>
+<script src="app.js"></script>
+<script>
+const yes = (ok, a, b) => ok ? a : b;
+async function load() {
+  try {
+    const s = await api('/api/status'), c = s.cert;
+    $('s-wifi').textContent = yes(s.wifi.connected, s.wifi.ssid, 'Terputus');
+    $('s-mqtt').textContent = yes(s.mqtt.connected, 'Terhubung', 'Terputus');
+    const n = [c.ca, c.cert, c.key].filter(Boolean).length;
+    $('s-cert').textContent = n + ' / 3';
+    const done = n + (s.wifi.connected ? 1 : 0) + (s.mqtt.connected ? 1 : 0);
+    $('ready').style.width = done * 20 + '%';
+    $('ready-text').textContent = done + ' dari 5 langkah selesai (WiFi, 3 sertifikat, broker)';
+    $('i-mqtt').textContent = s.mqtt.info;
+    $('i-dev').textContent = s.device;
+    $('i-ip').textContent = s.wifi.ip || '-';
+    $('i-rssi').textContent = s.wifi.connected ? s.wifi.rssi + ' dBm' : '-';
+    $('i-up').textContent = Math.floor(s.uptime / 60) + ' menit';
+    $('i-heap').textContent = Math.round(s.heap / 1024) + ' KB';
+    $('i-fw').textContent = s.fw;
+  } catch (e) { say('Gagal membaca status', true); }
+}
+load(); setInterval(load, 5000);
+</script>
+</body>
+</html>

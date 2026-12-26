@@ -1,0 +1,5 @@
+build/
+# Jangan pernah commit sertifikat atau key
+*.pem
+*.key
+*.crt
